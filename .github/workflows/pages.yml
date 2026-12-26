@@ -32,8 +32,7 @@ jobs:
       - name: Build storefront
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
         run: |
           npm run build -- --base "${PAGES_BASE_PATH%/}/"
           cp dist/index.html dist/404.html

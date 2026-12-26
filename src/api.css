@@ -1,0 +1,89 @@
+.desk {
+  max-width: 1160px;
+  margin: 48px auto;
+  padding: 0 5%;
+  min-height: 45vh;
+  overflow-wrap: anywhere;
+  color: #202a27;
+}
+.desk.login {
+  max-width: 660px;
+}
+.desk :is(h1, h2, h3, p, nav, form, dl) {
+  margin: 18px 0;
+}
+.desk :is(nav, header, form, dl) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.desk header {
+  justify-content: space-between;
+}
+.desk form {
+  align-items: end;
+}
+.desk label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  flex: 1 1 180px;
+}
+.login label {
+  flex-basis: 100%;
+}
+.desk :is(input, select, button) {
+  padding: 11px 15px;
+  border: 1px solid #cdd3cd;
+  font: inherit;
+  max-width: 100%;
+  min-width: 0;
+  background: white;
+  color: inherit;
+}
+.desk :is(form button, button[aria-pressed='true'], button:hover) {
+  background: #19372d;
+  color: white;
+}
+.desk button:disabled {
+  opacity: 0.55;
+}
+.desk :is(a, summary) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.desk article {
+  padding: 22px;
+  border: 1px solid #ddd;
+  margin: 18px 0;
+  border-radius: 6px;
+}
+.desk dl {
+  align-items: start;
+  gap: 16px 26px;
+}
+.desk dl div {
+  min-width: 110px;
+  max-width: 100%;
+}
+.desk dt,
+.desk small {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #646c67;
+}
+.desk dd {
+  margin: 6px 0;
+  font-size: 15px;
+}
+.desk details[open] {
+  padding: 14px;
+  background: #f7f7f4;
+}
+.desk [role='status'],
+.desk [role='alert'] {
+  color: #904426;
+}
