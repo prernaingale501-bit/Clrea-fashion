@@ -16,3 +16,7 @@ Each panel has a separate bearer session in sessionStorage. Sign out of each pan
 Set VITE_API_URL to the API origin without /api/v1 to override Render. Restart Vite or rebuild after changing it. Production uses direct HTTPS requests. Allow the deployed website origin and Authorization header in Laravel CORS. The Pages workflow builds with the repository base path and copies the SPA entry to 404.html. Run `npm run build` to verify the bundle. Never put passwords or bearer tokens in Vite variables.
 
 The supabase directory and SUPABASE_SETUP.md describe the previous backend and are unused by this client.
+
+## Storefront cache
+
+Public catalog and category lists are stored in browser local storage for up to five minutes. Each visit refreshes them in the background. Product details, customer records, cart, checkout and staff requests bypass this cache. A successful catalog edit in this browser invalidates the saved lists. On a first visit the homepage renders while the catalog loads. Run `node --test tests/*.test.js` for API and cache checks.

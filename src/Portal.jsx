@@ -1,5 +1,28 @@
+import {
+  RecordResource,
+  editable,
+  deletable,
+  pageSuffix,
+} from './RecordResource';
+import Editor, { canAdd, singular } from './Editor';
+import { Plus, Pencil, Inbox, ArrowLeft } from 'lucide-react';
+import {
+  StaffDetails,
+  recordName,
+  OrderDetails,
+  Shipment,
+  displayData,
+} from './StaffDetails';
+import { Workspace, Overview, StaffRow } from './Workspace';
 import React, { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  useSearchParams,
+  useNavigate,
+  useParams,
+  useLocation,
+  Navigate,
+} from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { api, setToken } from './lib/api';
 import { Action, Resource, Facts, label } from './ui';
@@ -40,11 +63,6 @@ const tabs = {
 const forms = {
   addresses:
     'label? full_name phone address_line1 address_line2? landmark? city state postal_code country',
-  categories: 'name parent_id? description? sort_order?',
-  products:
-    'name sku category_id price stock description? compare_at_price? variant_group? variant_size? variant_color?',
-  coupons:
-    'code type|percent|fixed value description? min_order_amount? max_discount? usage_limit? expires_at?',
 };
 const review = 'rating|5|4|3|2|1 title? comment?';
 async function download(path, panel, name) {
@@ -86,18 +104,27 @@ function Profile({ panel, user }) {
     </>
   );
 }
-function Order({ path, panel, mutate }) {
+function OrderSource({ row, children, ...props }) {
+  return row ? children(row) : <Resource {...props}>{children}</Resource>;
+}
+function Order({ path, panel, mutate, row }) {
   const [open, toggle] = useState(false);
   return (
     <>
-      <button onClick={() => toggle(!open)}>
-        {open ? 'Close' : 'Order details'}
-      </button>
-      {open && (
-        <Resource path={path} panel={panel}>
+      {panel === 'website' && (
+        <button onClick={() => toggle(!open)}>
+          {open ? 'Close' : 'Order details'}
+        </button>
+      )}
+      {(open || panel !== 'website') && (
+        <OrderSource row={row} path={path} panel={panel}>
           {(order) => (
             <>
-              <Facts value={order} />
+              {panel === 'website' ? (
+                <Facts value={order} />
+              ) : (
+                <OrderDetails order={order} />
+              )}
               {panel !== 'vendor' && (
                 <Action
                   run={() =>
@@ -131,11 +158,16 @@ function Order({ path, panel, mutate }) {
                 </Action>
               )}
               {(panel === 'vendor' ? [order] : order.vendor_orders || []).map(
-                (part) => (
+                (part, index) => (
                   <section key={part.id}>
                     <h3>
-                      Shipment #{part.id} · {part.status}
+                      {panel === 'website'
+                        ? 'Shipment #' + part.id
+                        : part.vendor?.business_name ||
+                          'Shipment ' + (index + 1)}{' '}
+                      · {part.status}
                     </h3>
+                    {panel !== 'website' && <Shipment part={part} />}
                     {panel === 'website'
                       ? order.payment_status === 'paid' &&
                         part.status === 'delivered' &&
@@ -180,7 +212,7 @@ function Order({ path, panel, mutate }) {
               )}
             </>
           )}
-        </Resource>
+        </OrderSource>
       )}
     </>
   );
@@ -190,30 +222,29 @@ function Record({ row, tab, panel, path, mutate }) {
   const url = path + '/' + row.id;
   const admin = panel === 'admin',
     vendor = panel === 'vendor';
-  const editable =
-    tab === 'customers'
-      ? 'first_name last_name phone'
-      : tab === 'vendors'
-        ? 'business_name business_phone? address_line city state postal_code country'
-        : tab === 'products' && admin
-          ? 'name category_id price stock description? compare_at_price?'
-          : forms[tab];
   return (
     <article>
-      {typeof row.image === 'string' && (
-        <img src={row.image} alt="" width="76" />
+      {panel === 'website' ? (
+        <>
+          {' '}
+          {typeof row.image === 'string' && (
+            <img src={row.image} alt="" width="76" />
+          )}
+          <h3>
+            {row.name ||
+              row.business_name ||
+              row.order_number ||
+              row.email ||
+              row.code ||
+              row.full_name ||
+              row.title ||
+              '#' + (row.id ?? row.product_id)}
+          </h3>
+          <Facts value={row} />
+        </>
+      ) : (
+        tab !== 'orders' && <StaffDetails row={row} tab={tab} />
       )}
-      <h3>
-        {row.name ||
-          row.business_name ||
-          row.order_number ||
-          row.email ||
-          row.code ||
-          row.full_name ||
-          row.title ||
-          '#' + (row.id ?? row.product_id)}
-      </h3>
-      <Facts value={row} />
       {row.slug && panel === 'website' && (
         <Link to={'/product/' + row.slug}>View product</Link>
       )}
@@ -246,10 +277,10 @@ function Record({ row, tab, panel, path, mutate }) {
           </Action>
         </>
       )}
-      {editable && (
+      {panel === 'website' && forms[tab] && (
         <details>
           <summary>Edit</summary>
-          <Action fields={editable} initial={row} run={mutate(url, 'PATCH')}>
+          <Action fields={forms[tab]} initial={row} run={mutate(url, 'PATCH')}>
             Save changes
           </Action>
         </details>
@@ -257,8 +288,30 @@ function Record({ row, tab, panel, path, mutate }) {
       {tab === 'addresses' && !row.is_default && (
         <Action run={mutate(url + '/default')}>Make default</Action>
       )}
-      {forms[tab] && (!admin || tab !== 'products') && (
-        <Action confirm="Delete this record?" run={mutate(url, 'DELETE')}>
+      {(forms[tab] ||
+        (vendor && tab === 'products') ||
+        (admin && deletable(tab, row))) && (
+        <Action
+          confirm={
+            panel === 'website'
+              ? 'Delete this record?'
+              : {
+                  kind: 'delete',
+                  title: 'Delete ' + singular[tab] + '?',
+                  action: 'Delete',
+                  description:
+                    'Are you sure you want to delete “' +
+                    recordName(row, tab) +
+                    '”? ' +
+                    (tab === 'vendors'
+                      ? 'This also removes the vendor account and its deleted listings.'
+                      : tab === 'customers'
+                        ? 'This permanently removes the customer account and its associated data.'
+                        : 'This cannot be undone from the portal.'),
+                }
+          }
+          run={mutate(url, 'DELETE')}
+        >
           Delete
         </Action>
       )}
@@ -289,49 +342,29 @@ function Record({ row, tab, panel, path, mutate }) {
           {row.is_active ? 'Block' : 'Activate'}
         </Action>
       )}
-      {tab === 'orders' && <Order path={url} panel={panel} mutate={mutate} />}
-      {admin && tab === 'returns' && row.status === 'requested' && (
-        <Action
-          fields="status|approved|rejected"
-          confirm="Confirm this return decision?"
-          run={mutate(url)}
-        >
-          Update return
-        </Action>
+      {tab === 'orders' && (
+        <Order
+          row={admin ? row : null}
+          path={url}
+          panel={panel}
+          mutate={mutate}
+        />
       )}
-      {admin && tab === 'returns' && row.status === 'approved' && (
-        <Action
-          fields="reference"
-          confirm="Has the refund already been paid externally?"
-          run={mutate(url, 'PATCH', { status: 'refunded' })}
-        >
-          Record refund
-        </Action>
-      )}
-      {tab === 'reviews' &&
-        (vendor ? (
-          <>
-            <Action fields="reply" run={mutate(url + '/reply', 'PUT')}>
-              Reply
-            </Action>
-            {row.vendor_reply && (
-              <Action
-                confirm="Remove reply?"
-                run={mutate(url + '/reply', 'DELETE')}
-              >
-                Remove reply
-              </Action>
-            )}
-          </>
-        ) : (
-          <Action
-            fields="status|published|hidden"
-            initial={row}
-            run={mutate(url + '/status')}
-          >
-            Moderate
+      {tab === 'reviews' && vendor && (
+        <>
+          <Action fields="reply" run={mutate(url + '/reply', 'PUT')}>
+            Reply
           </Action>
-        ))}
+          {row.vendor_reply && (
+            <Action
+              confirm="Remove reply?"
+              run={mutate(url + '/reply', 'DELETE')}
+            >
+              Remove reply
+            </Action>
+          )}
+        </>
+      )}
       {tab === 'reviews/eligible' && (
         <Action
           fields={review}
@@ -369,7 +402,12 @@ function Record({ row, tab, panel, path, mutate }) {
                 </Action>
               )}
               <Action
-                confirm="Delete image?"
+                confirm={{
+                  kind: 'delete',
+                  title: 'Delete photo?',
+                  description: 'Remove this photo from ' + row.name + '?',
+                  action: 'Delete',
+                }}
                 run={mutate(url + '/images/' + img.id, 'DELETE')}
               >
                 Remove
@@ -391,8 +429,86 @@ function Record({ row, tab, panel, path, mutate }) {
     </article>
   );
 }
+function DetailPage({ panel, id, tab }) {
+  const nav = useNavigate();
+  const location = useLocation();
+  const path = '/' + panel + '/' + tab,
+    url = path + '/' + id,
+    back =
+      '/' +
+      panel +
+      '?tab=' +
+      tab +
+      (location.search ? '&' + location.search.slice(1) : '');
+  React.useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+  return (
+    <div className="product-page">
+      <Link to={back}>
+        <ArrowLeft size={16} />
+        Back to {tab}
+      </Link>
+      <RecordResource {...{ panel, tab, id }}>
+        {(row, reload) => {
+          const mutate =
+            (endpoint, method = 'PATCH', extra = {}) =>
+            async (body) => {
+              await api(
+                endpoint,
+                panel,
+                method,
+                body instanceof FormData ? body : { ...body, ...extra },
+              );
+              if (method === 'DELETE' && endpoint === url)
+                nav(back, {
+                  replace: true,
+                  state: { notice: label(singular[tab]) + ' deleted' },
+                });
+              else reload();
+            };
+          return (
+            <>
+              <div className="product-heading">
+                <div>
+                  <small>{row.category?.name || label(singular[tab])}</small>
+                  <h1>{recordName(row, tab)}</h1>
+                </div>
+                {row.status && (
+                  <span data-status={row.status}>{label(row.status)}</span>
+                )}
+                {editable(panel, tab, row) && (
+                  <Link
+                    className="edit-link"
+                    state={{ fromDetail: true }}
+                    to={url + '/edit' + location.search}
+                  >
+                    <Pencil size={16} />
+                    Edit {singular[tab]}
+                  </Link>
+                )}
+              </div>
+              <div className="work-list">
+                <div className="staff-row">
+                  <Record row={row} tab={tab} {...{ path, panel, mutate }} />
+                </div>
+              </div>
+            </>
+          );
+        }}
+      </RecordResource>
+    </div>
+  );
+}
 function Module({ panel, tab }) {
-  const [page, go] = useState(1);
+  const [params, changePage] = useSearchParams();
+  const [localPage, setPage] = useState(1);
+  const page =
+    panel === 'website'
+      ? localPage
+      : Math.max(1, parseInt(params.get('page'), 10) || 1);
+  const go =
+    panel === 'website' ? setPage : (page) => changePage({ tab, page });
   const path = (panel === 'website' ? '' : '/' + panel) + '/' + tab;
   const report = tab.startsWith('reports/');
   return (
@@ -409,17 +525,13 @@ function Module({ panel, tab }) {
             );
             reload();
           };
+        if (tab === 'dashboard') return <Overview data={data} panel={panel} />;
         const last = result.meta?.last_page || result.last_page || 1;
         return (
           <>
-            {forms[tab] && !(panel === 'admin' && tab === 'products') && (
+            {panel === 'website' && forms[tab] && (
               <details>
                 <summary>Add {tab}</summary>
-                {tab === 'products' && (
-                  <Resource path="/categories">
-                    {(categories) => <Facts value={categories} />}
-                  </Resource>
-                )}
                 <Action
                   fields={forms[tab]}
                   initial={{ country: 'IN' }}
@@ -442,7 +554,7 @@ function Module({ panel, tab }) {
                 >
                   Export CSV
                 </Action>
-                <Facts value={result.summary} />
+                <Facts value={displayData(result.summary)} />
               </>
             )}
             {tab === 'settings/latest-arrivals' && (
@@ -456,17 +568,56 @@ function Module({ panel, tab }) {
             )}
             {Array.isArray(data) && !report ? (
               data.length ? (
-                data.map((row, i) => (
-                  <Record
-                    key={row.id ?? i}
-                    {...{ row, panel, tab, path, mutate }}
-                  />
-                ))
-              ) : (
+                data.map((row, i) =>
+                  panel !== 'website' ? (
+                    <StaffRow
+                      key={row.id ?? i}
+                      row={row}
+                      tab={tab}
+                      detail={
+                        panel === 'admin' || tab === 'products'
+                          ? path + '/' + row.id + pageSuffix(tab, page)
+                          : null
+                      }
+                      edit={
+                        singular[tab] &&
+                        editable(panel, tab, row) && (
+                          <Link
+                            className="row-pencil"
+                            aria-label={'Edit ' + singular[tab]}
+                            title={'Edit ' + singular[tab]}
+                            to={
+                              path +
+                              '/' +
+                              row.id +
+                              '/edit' +
+                              pageSuffix(tab, page)
+                            }
+                          >
+                            <Pencil size={16} />
+                          </Link>
+                        )
+                      }
+                    >
+                      <Record {...{ row, panel, tab, path, mutate }} />
+                    </StaffRow>
+                  ) : (
+                    <Record
+                      key={row.id ?? i}
+                      {...{ row, panel, tab, path, mutate }}
+                    />
+                  ),
+                )
+              ) : panel === 'website' ? (
                 <p>No entries yet.</p>
+              ) : (
+                <div className="staff-empty">
+                  <Inbox size={32} />
+                  <strong>No {tab} yet</strong>
+                </div>
               )
             ) : (
-              <Facts value={data} />
+              <Facts value={panel === 'website' ? data : displayData(data)} />
             )}
             {last > 1 && (
               <nav>
@@ -487,11 +638,72 @@ function Module({ panel, tab }) {
 }
 export default function Portal({ panel }) {
   const { sessions } = useAuth();
-  const [query, set] = useSearchParams();
+  const [query] = useSearchParams();
+  const nav = useNavigate();
+  const location = useLocation();
+  const path = useParams()['*'];
+  const detail = path?.match(/^([a-z]+)\/(\d+)$/);
+  const detailId =
+    detail &&
+    (panel === 'admin' || detail[1] === 'products') &&
+    Object.hasOwn(singular, detail[1])
+      ? detail[2]
+      : null;
+  const match = path?.match(/^([a-z]+)\/(new|(\d+)\/edit)$/);
+  const editTab = match?.[1],
+    id = match?.[3];
+
   const sections = [...tabs[panel], 'profile'];
-  const tab = sections.includes(query.get('tab'))
-    ? query.get('tab')
-    : sections[0];
+  if (
+    path &&
+    !detailId &&
+    (!match ||
+      !sections.includes(editTab) ||
+      (panel === 'vendor' && editTab !== 'products') ||
+      !Object.hasOwn(singular, editTab) ||
+      (!id && !canAdd(panel, editTab)))
+  )
+    return <Navigate replace to={'/' + panel} />;
+  const tab =
+    (detailId ? detail[1] : editTab) ||
+    (sections.includes(query.get('tab')) ? query.get('tab') : sections[0]);
+  const set = ({ tab }) =>
+    nav({
+      pathname: panel === 'website' ? '/account' : '/' + panel,
+      search: '?tab=' + tab,
+    });
+
+  if (panel !== 'website')
+    return (
+      <Workspace
+        {...{ panel, sections, tab }}
+        editing={!!editTab || !!detailId}
+        add={
+          canAdd(panel, tab) && (
+            <Link className="create-link" to={'/' + panel + '/' + tab + '/new'}>
+              <Plus size={17} /> Add {singular[tab]}
+            </Link>
+          )
+        }
+        user={sessions[panel]}
+        navigate={(tab) => set({ tab })}
+      >
+        {location.state?.notice && (
+          <div className="staff-notice" role="status">
+            {location.state.notice}
+          </div>
+        )}
+        {detailId ? (
+          <DetailPage key={path} panel={panel} tab={tab} id={detailId} />
+        ) : editTab ? (
+          <Editor key={path} panel={panel} tab={tab} id={id} />
+        ) : tab === 'profile' ? (
+          <Profile panel={panel} user={sessions[panel]} />
+        ) : (
+          <Module panel={panel} key={tab} tab={tab} />
+        )}
+      </Workspace>
+    );
   return (
     <main className="desk">
       <header>

@@ -1,0 +1,294 @@
+.work .desk :is(.create-link, .edit-link),
+.work .editor-page > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+.work .desk .create-link,
+.work .desk .edit-link {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #5849ce;
+  color: white;
+}
+.work .desk .create-link {
+  margin-left: auto;
+}
+.work .desk .edit-link {
+  margin: 8px 12px 8px 0;
+}
+.work .desk :is(.create-link, .edit-link):hover {
+  background: #4133a7;
+}
+.work .editor-page > a {
+  color: #6457bd;
+}
+.work .editor-page > h1 {
+  font: 700 30px var(--ui);
+  letter-spacing: -0.04em;
+  margin: 14px 0 26px;
+}
+.work .desk .editor-form {
+  display: block;
+  margin: 0;
+}
+.editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(270px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.editor-grid > div {
+  min-width: 0;
+  display: grid;
+  gap: 20px;
+}
+.editor-grid fieldset,
+.editor-summary {
+  min-width: 0;
+  margin: 0;
+  padding: 24px;
+  border: 1px solid var(--edge);
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 5px 18px #35247005;
+}
+.work .editor-grid h2 {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  font: 700 17px var(--ui);
+  margin: 0 0 22px;
+}
+.editor-grid h2 svg {
+  background: #efedff;
+  color: #5a4acb;
+  padding: 8px;
+  border-radius: 11px;
+  width: 36px;
+  height: 36px;
+}
+.editor-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.editor-fields .wide {
+  grid-column: 1/-1;
+}
+.work .editor-fields label {
+  min-width: 0;
+  font-weight: 600;
+  gap: 8px;
+  align-content: start;
+}
+.editor-fields label b {
+  color: #6854de;
+}
+.work .editor-fields :is(input, textarea, select) {
+  display: block;
+  font: 400 14px var(--sans);
+  padding: 12px 13px;
+  width: 100%;
+  background: #fcfcff;
+  border: 1px solid #dbddec;
+  color: #262748;
+  border-radius: 10px;
+  resize: vertical;
+  min-height: 46px;
+}
+.work .editor-fields :is(input, textarea, select):focus {
+  outline: none;
+  background: white;
+  border-color: #7966f0;
+  box-shadow: 0 0 0 3px #7563ef16;
+}
+.work .editor-grid p {
+  line-height: 1.55;
+  color: #626785;
+  font-size: 13px;
+  margin: 14px 0 0;
+}
+.work .editor-grid [role='alert'] {
+  color: #9e2e41;
+  background: #fff0f1;
+  border-radius: 10px;
+  padding: 12px;
+}
+.editor-cover {
+  width: 100%;
+  height: 210px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #f7f7fc;
+  margin-bottom: 14px;
+}
+.work .desk .editor-upload {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: #5947ba;
+  border: 1.5px dashed #afa4ed;
+  border-radius: 12px;
+  padding: 26px 8px;
+  background: #f7f6ff;
+  text-align: center;
+}
+.editor-upload span {
+  color: #727694;
+  font-size: 12px;
+}
+.editor-upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.editor-upload:focus-within {
+  outline: 2px solid #6654e5;
+}
+.editor-photos {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.editor-photos div {
+  margin-top: 16px;
+  position: relative;
+}
+.editor-photos img {
+  width: 72px;
+  height: 82px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.work .desk .editor-photos button {
+  position: absolute;
+  right: -5px;
+  top: -6px;
+  padding: 4px;
+  border-radius: 50%;
+  display: grid;
+  background: #292647;
+}
+.work .editor-summary {
+  background: linear-gradient(150deg, #f1efff, white 65%);
+  border-color: #dfdbfa;
+}
+.work .editor-summary small {
+  color: #6454bb;
+  font-weight: 700;
+}
+.work .editor-summary h3 {
+  font-size: 21px;
+  margin: 10px 0 14px;
+}
+.editor-summary > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.editor-summary strong {
+  font-size: 20px;
+}
+.editor-summary span {
+  background: #e6f6ef;
+  color: #226546;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+.work .desk .editor-summary button {
+  margin-top: 20px;
+  width: 100%;
+  border-radius: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  min-height: 46px;
+}
+.work .desk .editor-summary button[type='button'] {
+  margin-top: 9px;
+  background: white;
+  color: #464969;
+}
+.work .desk .staff-notice {
+  background: #e7f8ee;
+  color: #215d42;
+  padding: 14px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+.staff-empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  color: #717798;
+  padding: 55px 0;
+}
+.work .work-list > h2 {
+  font-size: 20px;
+  margin-top: 0;
+}
+.work .work-list > h2 ~ form {
+  padding: 20px;
+  background: #f8f8fe;
+  border-radius: 14px;
+}
+.work .work-list > h2 ~ form input {
+  width: 100%;
+}
+@media (max-width: 1050px) {
+  .editor-grid {
+    gap: 14px;
+  }
+  .editor-grid fieldset,
+  .editor-summary {
+    padding: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editor-grid > div {
+    gap: 14px;
+  }
+  .work .desk .create-link {
+    padding: 11px;
+    font-size: 13px;
+  }
+  .work-title {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 490px) {
+  .editor-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.work .desk .row-pencil {
+  display: grid;
+  place-items: center;
+  padding: 9px;
+  border-radius: 9px;
+  color: #5445c4;
+  background: #eeebff;
+}
+.work .desk .row-pencil:hover {
+  background: #5849ce;
+  color: white;
+}
+.staff-row > summary b {
+  min-width: 0;
+}

@@ -1,4 +1,6 @@
+import ConfirmDialog from './ConfirmDialog';
 import React, { useState, useEffect } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { api } from './lib/api';
 export const label = (name) =>
   name.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
@@ -44,11 +46,21 @@ export function Action({
 }) {
   const [busy, set] = useState(false),
     [message, note] = useState('');
-  async function submit(e) {
+  const [pending, ask] = useState(null);
+  const dialog = typeof confirm === 'object' ? confirm : null;
+  function submit(e) {
     e.preventDefault();
-    if (busy || (confirm && !window.confirm(confirm))) return;
+    if (busy || pending) return;
     const form = e.currentTarget;
     const body = Object.fromEntries(new FormData(form));
+    if (confirm && (dialog || form.closest('.work'))) {
+      ask(body);
+      return;
+    }
+    if (!confirm || window.confirm(confirm)) execute(body);
+  }
+  async function execute(body) {
+    ask(null);
     set(true);
     note('');
     try {
@@ -61,7 +73,22 @@ export function Action({
     }
   }
   return (
-    <form onSubmit={submit}>
+    <form
+      onSubmit={submit}
+      className={dialog?.kind === 'delete' ? 'danger-action' : undefined}
+    >
+      {pending && (
+        <ConfirmDialog
+          {...(dialog || {
+            title: 'Confirm action',
+            description: confirm,
+            action: 'Confirm',
+            kind: 'confirm',
+          })}
+          onCancel={() => ask(null)}
+          onConfirm={() => execute(pending)}
+        />
+      )}
       {fields
         .split(' ')
         .filter(Boolean)
@@ -72,6 +99,8 @@ export function Action({
             required: !field.includes('?'),
             defaultValue: initial[name] ?? undefined,
           };
+          if (name.includes('password'))
+            return <Password key={name} {...props} />;
           return (
             <label key={name}>
               {label(name)}
@@ -85,13 +114,11 @@ export function Action({
                 <input
                   {...props}
                   type={
-                    name.includes('password')
-                      ? 'password'
-                      : name === 'email'
-                        ? 'email'
-                        : name === 'images'
-                          ? 'file'
-                          : 'text'
+                    name === 'email'
+                      ? 'email'
+                      : name === 'images'
+                        ? 'file'
+                        : 'text'
                   }
                 />
               )}
@@ -150,5 +177,29 @@ export function Facts({ value }) {
           </div>
         ))}
     </dl>
+  );
+}
+
+function Password(props) {
+  const [shown, toggle] = useState(false);
+  const id = React.useId();
+  const Icon = shown ? EyeOff : Eye;
+  return (
+    <div className="password-field">
+      <label htmlFor={id}>{label(props.name)}</label>
+      <div>
+        <input {...props} id={id} type={shown ? 'text' : 'password'} />
+        <button
+          type="button"
+          aria-label={
+            (shown ? 'Hide ' : 'Show ') + props.name.replaceAll('_', ' ')
+          }
+          aria-controls={id}
+          onClick={() => toggle(!shown)}
+        >
+          <Icon size={18} />
+        </button>
+      </div>
+    </div>
   );
 }

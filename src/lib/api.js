@@ -1,3 +1,4 @@
+import { invalidateCatalog } from './catalogCache.js';
 const origin = import.meta.env?.DEV
   ? ''
   : new URL(import.meta.env?.VITE_API_URL || 'https://clerla-api.onrender.com')
@@ -42,6 +43,16 @@ async function request(path, panel, method, body, file) {
     redirect: 'error',
   });
   if (panel && current !== token(panel)) throw Error('Session changed.');
+  if (
+    response.ok &&
+    method !== 'GET' &&
+    /^\/(admin|vendor)\/(products|categories|vendors|reviews|settings)(\/|$)|^\/(orders|reviews)(\/|$)/.test(
+      path,
+    )
+  ) {
+    pending.clear();
+    invalidateCatalog();
+  }
   if (response.status === 401 && panel) setToken(panel, null);
   if (file && response.ok) return response.blob();
   if (response.status === 204) return {};
@@ -57,11 +68,12 @@ async function request(path, panel, method, body, file) {
     );
   return result;
 }
-export async function collection(path) {
+export async function collection(path, onFirstPage) {
   const rows = [];
   for (let page = 1; ; page++) {
     const result = await api(path + '?per_page=50&page=' + page);
     rows.push(...result.data);
+    if (page === 1 && result.meta?.last_page > 1) onFirstPage?.(result.data);
     if (page >= (result.meta?.last_page || 1)) return rows;
   }
 }

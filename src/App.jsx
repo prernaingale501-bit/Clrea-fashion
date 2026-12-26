@@ -1,3 +1,5 @@
+import { cachedCatalog, refreshCatalog } from './lib/catalogCache';
+import StaffLogin from './StaffLogin';
 import React, { useState, useEffect } from 'react';
 import {
   Routes,
@@ -66,6 +68,8 @@ function Login({ panel, register = false }) {
         { replace: true },
       );
   }
+  if (panel !== 'website')
+    return <StaffLogin {...{ panel, mode, set, submit, notice, note }} />;
   return (
     <main className="desk login">
       <small>CLERLA / {title}</small>
@@ -85,10 +89,7 @@ function Login({ panel, register = false }) {
             ? 'email'
             : mode === 'login'
               ? 'email password'
-              : 'first_name last_name email phone password password_confirmation' +
-                (panel === 'vendor'
-                  ? ' business_name business_phone tax_number? address_line city state postal_code'
-                  : '')
+              : 'first_name last_name email phone password password_confirmation'
         }
         run={submit}
       >
@@ -126,13 +127,15 @@ function Gate({ panel = 'website', children }) {
   ) : user ? (
     <React.Fragment key={user.id}>{children}</React.Fragment>
   ) : (
-    <Login panel={panel} />
+    <Login key={panel} panel={panel} />
   );
 }
 function Catalog({ tree }) {
   const { slug, category } = useParams();
   const { user } = useAuth();
-  const [items, set] = useState(),
+  const [items, set] = useState(() =>
+      slug ? undefined : cachedCatalog('products'),
+    ),
     [error, warn] = useState('');
   const [related, recommend] = useState([]);
   useEffect(() => {
@@ -157,7 +160,11 @@ function Catalog({ tree }) {
     let active = true;
     const load = slug
       ? api('/products/' + encodeURIComponent(slug)).then((r) => [r.data])
-      : collection('/products');
+      : refreshCatalog('products', () =>
+          collection('/products', (first) => {
+            if (active && !category) set((current) => current ?? first);
+          }),
+        );
     load
       .then((rows) => {
         if (active) set(rows);
@@ -169,12 +176,14 @@ function Catalog({ tree }) {
       active = false;
     };
   }, [slug]);
-  if (error)
+  if (error && !items)
     return (
       <main className="desk">
         {error} <button onClick={() => location.reload()}>Retry</button>
       </main>
     );
+  if (!items && !category && !slug)
+    return <FashionHome products={[]} loading />;
   if (!items) return <main className="desk">Loading collection…</main>;
   const products = [...items, ...related].map((row) => productView(row, tree));
   if (slug)
@@ -189,10 +198,21 @@ function Catalog({ tree }) {
         </section>
       </>
     );
-  return category ? (
+  const content = category ? (
     <FashionShop products={products} />
   ) : (
     <FashionHome products={products} />
+  );
+  return (
+    <>
+      {error && (
+        <p role="status">
+          Showing previously loaded products. Prices and stock may have changed.{' '}
+          <button onClick={() => location.reload()}>Retry</button>
+        </p>
+      )}
+      {content}
+    </>
   );
 }
 function Bag() {
@@ -317,27 +337,39 @@ function Checkout() {
   );
 }
 export default function App() {
-  const [tree, set] = useState([]);
+  const [tree, set] = useState(() => cachedCatalog('categories') || []);
   const location = useLocation();
+  const staff = /^\/(admin|vendor)(\/|$)/i.test(location.pathname);
   useEffect(() => {
-    api('/categories')
-      .then((r) => set(r.data))
-      .catch(() => set([]));
-  }, []);
+    if (staff) return;
+    let active = true;
+    refreshCatalog('categories', async () => (await api('/categories')).data)
+      .then((rows) => {
+        if (active) set(rows);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [staff]);
   const catalog = <Catalog tree={tree} key={location.pathname} />;
   return (
     <>
-      <FashionTopBar />
-      <FashionHeader
-        categories={[
-          ...new Set([
-            'All',
-            ...tree.map((c) => c.name),
-            'New Arrivals',
-            'Sale',
-          ]),
-        ]}
-      />
+      {!staff && (
+        <>
+          <FashionTopBar />
+          <FashionHeader
+            categories={[
+              ...new Set([
+                'All',
+                ...tree.map((c) => c.name),
+                'New Arrivals',
+                'Sale',
+              ]),
+            ]}
+          />
+        </>
+      )}
       <Routes>
         <Route path="/" element={catalog} />
         <Route
@@ -359,7 +391,7 @@ export default function App() {
         {Object.keys(roles).map((panel) => (
           <Route
             key={panel}
-            path={panel === 'website' ? '/account' : '/' + panel}
+            path={panel === 'website' ? '/account' : '/' + panel + '/*'}
             element={
               <Gate panel={panel}>
                 <Portal key={panel} panel={panel} />
@@ -417,7 +449,7 @@ export default function App() {
         />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
-      <FashionFooter />
+      {!staff && <FashionFooter />}
     </>
   );
 }
