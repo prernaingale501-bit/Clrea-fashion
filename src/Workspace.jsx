@@ -172,6 +172,7 @@ export function Workspace({
                 {title(tab)}
                 {tab.startsWith('reports/') ? ' report' : ''}
               </h1>
+              {tab === 'dashboard' && <small className="work-subtitle">Welcome back, {name}</small>}
               <button
                 aria-label="Refresh data"
                 title="Refresh data"
@@ -313,7 +314,7 @@ export function Overview({ data: d, panel }) {
           </Link>
         ))}
       </div>
-      <div className="work-panels">
+      <div className={'work-panels ' + (admin ? 'work-panels-admin' : '')}>
         <section>
           <h3>{admin ? 'Sales overview' : 'Delivered sales'}</h3>
           <div className="work-chart">
@@ -333,6 +334,19 @@ export function Overview({ data: d, panel }) {
             <span>{date(d.range.to)}</span>
           </div>
         </section>
+        {admin ? (
+          <section className="work-recent-orders">
+            <h3>Recent orders <Link to="?tab=orders">View all <ArrowUpRight size={14}/></Link></h3>
+            {(d.recent_orders || []).slice(0, 5).length ? (d.recent_orders || []).slice(0, 5).map((order, i) => (
+              <Link className="work-recent-row" key={order.id || i} to="?tab=orders">
+                <span className="work-order-avatar"><ShoppingBag size={15}/></span>
+                <b>{order.order_number || `Order ${i + 1}`}<small>{order.customer_name || order.customer?.name || 'Customer order'}</small></b>
+                <strong>{order.grand_total != null ? money(order.grand_total) : order.total != null ? money(order.total) : '—'}</strong>
+                <em>{label(order.status || 'processing')}</em>
+              </Link>
+            )) : <div className="work-empty"><PackageOpen/>No recent orders</div>}
+          </section>
+        ) : <>
         <section>
           <h3>Order status</h3>
           {Object.entries(statuses).map(([key, n]) => (
@@ -391,6 +405,7 @@ export function Overview({ data: d, panel }) {
             </Link>
           ))}
         </section>
+        </>}
       </div>
       {admin && (
         <details>

@@ -1,8 +1,9 @@
 import { invalidateCatalog } from './catalogCache.js';
 const origin = import.meta.env?.DEV
   ? ''
-  : new URL(import.meta.env?.VITE_API_URL || 'https://clerla-api.onrender.com')
-      .origin;
+  : import.meta.env?.VITE_API_URL
+    ? new URL(import.meta.env.VITE_API_URL).origin
+    : '';
 const key = (panel) => 'clerla:' + panel + ':token';
 export const token = (panel) => panel && sessionStorage.getItem(key(panel));
 export function setToken(panel, value) {

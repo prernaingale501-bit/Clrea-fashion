@@ -30,8 +30,6 @@ function Login({ panel, register = false }) {
   const [mode, set] = useState(register ? 'register' : 'login');
   const [notice, note] = useState('');
   const next = new URLSearchParams(location.search).get('next');
-  const title =
-    panel === 'website' ? 'Customer' : panel === 'vendor' ? 'Vendor' : 'Admin';
   async function submit(body) {
     if (mode === 'forgot') {
       await api('/auth/forgot-password', null, 'POST', body);
@@ -71,52 +69,31 @@ function Login({ panel, register = false }) {
   if (panel !== 'website')
     return <StaffLogin {...{ panel, mode, set, submit, notice, note }} />;
   return (
-    <main className="desk login">
-      <small>CLERLA / {title}</small>
-      <h1>
-        {mode === 'login'
-          ? 'Sign in'
-          : mode === 'forgot'
-            ? 'Recover password'
-            : panel === 'vendor'
-              ? 'Apply to sell'
-              : 'Join Clerla'}
-      </h1>
-      <Action
-        key={mode}
-        fields={
-          mode === 'forgot'
-            ? 'email'
-            : mode === 'login'
-              ? 'email password'
-              : 'first_name last_name email phone password password_confirmation'
-        }
-        run={submit}
-      >
-        {mode === 'login'
-          ? 'Sign in'
-          : mode === 'forgot'
-            ? 'Send reset link'
-            : 'Submit'}
-      </Action>
-      <p>{notice}</p>
-      {mode === 'login' ? (
-        <nav>
-          {panel !== 'admin' && (
-            <button onClick={() => set('register')}>
-              {panel === 'vendor' ? 'Apply to sell' : 'Create account'}
-            </button>
-          )}
-          <button onClick={() => set('forgot')}>Forgot password?</button>
-        </nav>
-      ) : (
-        <button onClick={() => set('login')}>Back to sign in</button>
-      )}
-      <nav>
-        <Link to="/account">Customer</Link>
-        <Link to="/vendor">Vendor</Link>
-        <Link to="/admin">Admin</Link>
-      </nav>
+    <main className="staff-entry customer-entry">
+      <section className="entry-brand">
+        <Link to="/" className="auth-wordmark">CLERLA<sup>®</sup><small>Fashion · Lifestyle · More</small></Link>
+        <div className="auth-welcome"><h2>Welcome Back</h2><p>Sign in to continue your journey</p></div>
+        <span className="auth-brand-note">Thoughtful pieces for everyday life</span>
+      </section>
+      <section className="entry-body">
+        <div className="entry-card desk">
+          <div className="auth-tabs">
+            <button className={mode === 'login' ? 'active' : ''} onClick={() => set('login')}>Sign In</button>
+            <button className={mode === 'register' ? 'active' : ''} onClick={() => set('register')}>Register</button>
+          </div>
+          <h1>{mode === 'login' ? 'Sign in to your account' : mode === 'forgot' ? 'Recover password' : 'Create your account'}</h1>
+          <Action
+            key={mode}
+            fields={mode === 'forgot' ? 'email' : mode === 'login' ? 'email password' : 'first_name last_name email phone password password_confirmation'}
+            run={submit}
+          >
+            {mode === 'login' ? 'Sign In' : mode === 'forgot' ? 'Send reset link' : 'Create Account'}
+          </Action>
+          {notice && <p role="status">{notice}</p>}
+          {mode === 'login' ? <div className="entry-links"><button onClick={() => set('forgot')}>Forgot password?</button><button onClick={() => set('register')}>Create Account</button></div> : <button onClick={() => set('login')}>Back to sign in</button>}
+          <p className="auth-help">Secure sign in · Your account, your way</p>
+        </div>
+      </section>
     </main>
   );
 }
@@ -176,14 +153,14 @@ function Catalog({ tree }) {
       active = false;
     };
   }, [slug]);
-  if (error && !items)
+  if (error && !items && (category || slug))
     return (
       <main className="desk">
         {error} <button onClick={() => location.reload()}>Retry</button>
       </main>
     );
   if (!items && !category && !slug)
-    return <FashionHome products={[]} loading />;
+    return <><FashionHome products={[]} loading={!error} />{error && <p className="catalog-service-note" role="status">Product listings could not load. You can still browse the store. <button onClick={() => location.reload()}>Retry</button></p>}</>;
   if (!items) return <main className="desk">Loading collection…</main>;
   const products = [...items, ...related].map((row) => productView(row, tree));
   if (slug)
@@ -339,7 +316,9 @@ function Checkout() {
 export default function App() {
   const [tree, set] = useState(() => cachedCatalog('categories') || []);
   const location = useLocation();
+  const { sessions } = useAuth();
   const staff = /^\/(admin|vendor)(\/|$)/i.test(location.pathname);
+  const authScreen = location.pathname === '/auth' || location.pathname === '/vendor/register' || (location.pathname === '/account' && !sessions.website);
   useEffect(() => {
     if (staff) return;
     let active = true;
@@ -355,7 +334,7 @@ export default function App() {
   const catalog = <Catalog tree={tree} key={location.pathname} />;
   return (
     <>
-      {!staff && (
+      {!staff && !authScreen && (
         <>
           <FashionTopBar />
           <FashionHeader
@@ -449,7 +428,7 @@ export default function App() {
         />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
-      {!staff && <FashionFooter />}
+      {!staff && !authScreen && <FashionFooter />}
     </>
   );
 }

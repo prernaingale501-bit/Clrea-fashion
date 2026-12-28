@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { ArrowRight, Check, ChevronDown, ChevronRight, Filter, Heart, Menu, Plus, Search, ShoppingBag, Star, Truck, UserRound, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ChevronRight, Filter, Heart, Headphones, Menu, Plus, RotateCcw, Search, ShoppingBag, ShieldCheck, Star, Truck, UserRound, X } from 'lucide-react';
 import {setSearch} from './store';
 import { useAuth } from './auth/AuthContext';
 
@@ -28,7 +28,7 @@ const fashionCategories = [
 const swatches = { White: '#fff', Black: '#222', Oat: '#c9bea9', 'Cloud blue': '#b6c8d6', Natural: '#d9cfba', Ink: '#252a30', Stone: '#b8ad9a', Navy: '#24344a', Ecru: '#e8e1d3', Charcoal: '#4b4c4a', Olive: '#77785d', Sand: '#c8b697', 'Mid blue': '#6e8295', 'Washed black': '#4e4e4c', Sage: '#aab4a0', Butter: '#e9d8a5', Cloud: '#e9e9e4', 'White / grey': '#dededb', Moss: '#697360', Chalk: '#f0eee7', Cognac: '#946b4f', Blue: '#627d99', 'Heather grey': '#b3b4b1' };
 
 export function FashionTopBar() {
-  return <div className="fashion-announcement"><span>Thoughtful essentials, made for every day.</span><span>Complimentary delivery over ₹2,500 <span aria-hidden="true">✳</span></span></div>;
+  return <div className="fashion-announcement"><span><Truck size={14}/> Free shipping on orders above ₹999 <i/> <RotateCcw size={13}/> Easy returns <i/> <Headphones size={13}/> 24/7 support</span><Link to="/account">Welcome to CLERLA <ChevronDown size={12}/></Link></div>;
 }
 
 export function FashionHeader({ categories }) {
@@ -48,7 +48,7 @@ export function FashionHeader({ categories }) {
     <div className="fashion-header-main">
       <button className="fashion-menu-toggle" onClick={() => setOpen(!open)} aria-label={open ? 'Close menu' : 'Open menu'}>{open ? <X/> : <Menu/>}</button>
       <Link to="/" className="fashion-wordmark">CLERLA<span>®</span><small>EVERYDAY, CONSIDERED</small></Link>
-      <form className="fashion-search" onSubmit={submitSearch}><Search size={17}/><input aria-label="Search clothing" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search clothing, colour, or collection"/><button aria-label="Submit search"><ArrowRight size={16}/></button></form>
+      <form className="fashion-search" onSubmit={submitSearch}><Search size={17}/><input aria-label="Search clothing" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search for products..."/><button aria-label="Submit search"><ArrowRight size={16}/></button></form>
       <div className="fashion-header-actions">
         <button onClick={() => navigate('/account')} aria-label="Account"><UserRound/><span>Account</span></button>
         <button onClick={() => navigate('/shop/Saved')} aria-label={`Wishlist, ${saved.length} saved`}><Heart/><span className="fashion-count">{saved.length}</span></button>
@@ -56,8 +56,8 @@ export function FashionHeader({ categories }) {
       </div>
     </div>
     <nav className={`fashion-nav ${open ? 'is-open' : ''}`} aria-label="Main navigation">
-      {categories.map(category => <div className="fashion-nav-item" key={category}>
-        <Link to={`/shop/${encodeURIComponent(category)}`} onClick={() => setOpen(false)}>{category}<ChevronDown size={12}/></Link>
+      {['All', 'Home', 'Shop', 'Women', 'Men', 'Kids', 'Accessories', 'New Arrivals', 'Offers', 'Sale'].map(category => <div className={`fashion-nav-item ${category === 'Sale' ? 'nav-sale' : ''}`} key={category}>
+        <Link to={category === 'Home' ? '/' : `/shop/${encodeURIComponent(['All','Shop','Offers'].includes(category) ? (category === 'Offers' ? 'Sale' : 'All') : category)}`} onClick={() => setOpen(false)}>{category}<ChevronDown size={12}/></Link>
         <div className="fashion-mega-menu">
           <div className="fashion-mega-intro"><span className="fashion-kicker">THE CLERLA EDIT</span><strong>{category}</strong><p>Considered pieces for all the ways you move through a day.</p><Link to={`/shop/${encodeURIComponent(category)}`}>Shop all {category.toLowerCase()} <ArrowRight size={14}/></Link></div>
           <div className="fashion-mega-links">{(categoryLinks[category] || []).map(item => <Link key={item} to={`/shop/${encodeURIComponent(category)}`} onClick={() => setOpen(false)}>{item}</Link>)}</div>
@@ -69,6 +69,8 @@ export function FashionHeader({ categories }) {
 }
 
 export function FashionHome({ products, loading=false }) {
+  const heroImages = ['photo-1539109136881-3be0616acf4b','photo-1529139574466-a303027c1d8b','photo-1515886657613-9f3515b0c78f'];
+  const [heroIndex, setHeroIndex] = useState(0);
   const [email, setEmail] = useState('');
   const [newsletterMessage, setNewsletterMessage] = useState('');
   const items = products;
@@ -85,21 +87,28 @@ export function FashionHome({ products, loading=false }) {
       setNewsletterMessage(`We couldn’t save your subscription: ${error.message}`);
     }
   };
-  return <main className="fashion-home">
+  return <main className="fashion-home reference-home">
     <section className="fashion-hero">
-      <img src={imageUrl('photo-1529139574466-a303027c1d8b', 2000)} alt="A new-season everyday look"/>
+      <img src={imageUrl(heroImages[heroIndex], 2000)} alt="New season fashion collection"/>
       <div className="fashion-hero-shade"/>
-      <div className="fashion-hero-copy"><span className="fashion-kicker">A NEW SEASON, A CLEAR POINT OF VIEW</span><h1>Less, but<br/>better made.</h1><p>Everyday pieces designed with intention. Easy to wear, easy to keep.</p><div className="fashion-hero-actions"><Link className="fashion-button fashion-button-light" to="/shop/Women">Shop women <ArrowRight size={16}/></Link><Link className="fashion-button fashion-button-ghost" to="/shop/Men">Shop men <ArrowRight size={16}/></Link></div></div>
-      <span className="fashion-hero-caption">01 / THE EVERYDAY COLLECTION</span>
+      <button className="hero-arrow hero-arrow-left" onClick={()=>setHeroIndex((heroIndex+heroImages.length-1)%heroImages.length)} aria-label="Previous collection">‹</button><button className="hero-arrow hero-arrow-right" onClick={()=>setHeroIndex((heroIndex+1)%heroImages.length)} aria-label="Next collection">›</button>
+      <div className="fashion-hero-copy"><span className="fashion-kicker">NEW COLLECTION</span><h1>Style Up<br/><em>Your Life</em></h1><p>Discover the latest trends<br/>in fashion &amp; lifestyle.</p><Link className="fashion-button fashion-button-dark" to="/shop/New%20Arrivals">Shop Now <ArrowRight size={16}/></Link></div>
+      <span className="fashion-hero-caption">● ● ● ●</span>
     </section>
-    <section className="fashion-section fashion-category-section"><div className="fashion-section-heading"><div><span className="fashion-kicker">FIND YOUR EVERYDAY</span><h2>Shop by category</h2></div><Link to="/shop/All" className="fashion-text-link">Explore everything <ArrowRight size={15}/></Link></div><div className="fashion-category-grid">{fashionCategories.map((category, index) => <Link to={`/shop/${category.name}`} className="fashion-category-card" key={category.name}><img src={imageUrl(category.image, 750)} alt=""/><span className="fashion-category-index">0{index + 1}</span><div><h3>{category.name}</h3><span>{category.note} <ArrowRight size={14}/></span></div></Link>)}</div></section>
-    <section className="fashion-section fashion-products-section"><div className="fashion-section-heading"><div><span className="fashion-kicker">JUST FOUND THEIR WAY HERE</span><h2>New arrivals</h2><p>Fresh pieces, same thoughtful approach.</p></div><Link to="/shop/New%20Arrivals" className="fashion-text-link">Shop new arrivals <ArrowRight size={15}/></Link></div><div className="fashion-product-grid">{newArrivals.map(product=><FashionProductCard key={product.id} product={product}/>)}</div>{!newArrivals.length&&<p className="fashion-empty-note">{loading?'Loading new arrivals…':'New vendor pieces will appear here as they are approved.'}</p>}</section>
-    <section className="fashion-editorial-band"><div className="fashion-editorial-photo"><img src={imageUrl('photo-1490481651871-ab68de25d43d', 1100)} alt="A considered everyday wardrobe"/></div><div className="fashion-editorial-copy"><span className="fashion-kicker">A SMALLER, BETTER WARDROBE</span><h2>Good clothes.<br/>More life in them.</h2><p>Thoughtful fabrics, useful details and shapes you’ll want to reach for again tomorrow.</p><Link className="fashion-button fashion-button-dark" to="/shop/Best%20Sellers">Discover the everyday edit <ArrowRight size={16}/></Link></div></section>
-    <section className="fashion-section fashion-products-section"><div className="fashion-section-heading"><div><span className="fashion-kicker">THE PIECES YOU COME BACK TO</span><h2>Featured pieces</h2><p>Easy favourites, chosen again and again.</p></div><Link to="/shop/Best%20Sellers" className="fashion-text-link">Explore the collection <ArrowRight size={15}/></Link></div><div className="fashion-product-grid">{bestSellers.map(product=><FashionProductCard key={product.id} product={product}/>)}</div>{!bestSellers.length&&<p className="fashion-empty-note">{loading?'Loading featured pieces…':'Customer favourites will appear here soon.'}</p>}</section>
-    <section className="fashion-seasonal-grid"><Link to="/shop/Women" className="fashion-seasonal-card fashion-seasonal-light" style={{ backgroundImage: `url(${imageUrl('photo-1539109136881-3be0616acf4b', 1100)})` }}><span className="fashion-kicker">WARM DAYS, EASY LAYERS</span><h2>Summer,<br/>uncomplicated.</h2><span className="fashion-text-link">Explore the edit <ArrowRight size={15}/></span></Link><Link to="/shop/Men" className="fashion-seasonal-card fashion-seasonal-dark" style={{ backgroundImage: `url(${imageUrl('photo-1529139574466-a303027c1d8b', 1100)})` }}><span className="fashion-kicker">MADE FOR THE IN-BETWEEN</span><h2>Layers that<br/>do more.</h2><span className="fashion-text-link">Find your next layer <ArrowRight size={15}/></span></Link></section>
-    <section className="fashion-section fashion-essential-section"><div className="fashion-section-heading"><div><span className="fashion-kicker">THE BUILDING BLOCKS</span><h2>Everyday, considered.</h2><p>Good basics make getting dressed feel simple.</p></div></div><div className="fashion-essential-links">{['T-shirts','Shirts','Denim','Trousers','Knitwear','Outerwear'].map((item, index)=><Link to={`/shop/${index % 2 ? 'Men' : 'Women'}`} key={item}><span>0{index + 1}</span><strong>{item}</strong><ArrowRight size={18}/></Link>)}</div></section>
-    <section className="fashion-values"><div className="fashion-values-heading"><span className="fashion-kicker">MADE TO MAKE SENSE</span><h2>Good by design.</h2></div><div className="fashion-value-grid"><article><span>01</span><h3>Better materials</h3><p>Thoughtful fabrics selected for comfort, quality and a lighter footprint.</p></article><article><span>02</span><h3>Made for real life</h3><p>Comfortable fits, useful details and pieces that earn their place in your wardrobe.</p></article><article><span>03</span><h3>Easy to live with</h3><p>Reliable delivery, simple returns and support when you need it.</p></article><article><span>04</span><h3>Good people, good things</h3><p>Independent makers and considered labels, brought together in one place.</p></article></div></section>
-    <section className="fashion-newsletter"><div><span className="fashion-kicker">NOTES FROM THE CLOTHES RAIL</span><h2>A little more considered.</h2><p>New arrivals, useful ideas and early access. Only when we have something worth saying.</p></div><form onSubmit={submitNewsletter}><label htmlFor="fashion-newsletter-email">Your email address</label><div><input id="fashion-newsletter-email" type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com"/><button aria-label="Subscribe"><ArrowRight size={18}/></button></div>{newsletterMessage&&<small role="status">{newsletterMessage}</small>}</form></section>
+    <section className="fashion-benefits" aria-label="Store benefits">
+      <article><span><Truck/></span><div><strong>Free Shipping</strong><small>On orders above ₹999</small></div></article>
+      <article><span><ShieldCheck/></span><div><strong>Secure Payment</strong><small>100% secure payment</small></div></article>
+      <article><span><Headphones/></span><div><strong>24/7 Support</strong><small>We're here to help</small></div></article>
+      <article><span><RotateCcw/></span><div><strong>Easy Returns</strong><small>Hassle-free returns</small></div></article>
+    </section>
+    <section className="fashion-section fashion-category-section"><div className="fashion-section-heading"><div><h2>Shop by Category</h2></div><Link to="/shop/All" className="fashion-text-link">View All Categories <ArrowRight size={15}/></Link></div><div className="fashion-category-grid">{fashionCategories.filter(c=>c.name!=='Baby').map((category, index) => <Link to={`/shop/${category.name}`} className="fashion-category-card" key={category.name}><img src={imageUrl(category.image, 750)} alt=""/><div><h3>{category.name}</h3></div></Link>)}</div></section>
+    <section className="fashion-feature-row">
+      <Link to="/shop/Sale" className="fashion-sale-card"><img src={imageUrl('photo-1542291026-7eec264c27ff', 1000)} alt="Featured footwear sale"/><div><span>UP TO 50% OFF</span><h2>Fashion<br/>Sale</h2><p>Don't miss out on our exclusive offers!</p><b>Shop the Sale <ArrowRight size={14}/></b></div></Link>
+      <div className="fashion-featured-products"><div className="fashion-section-heading"><h2>Featured Products</h2><Link to="/shop/Best%20Sellers" className="fashion-text-link">View All <ArrowRight size={14}/></Link></div><div className="fashion-product-grid">{bestSellers.map(product=><FashionProductCard key={product.id} product={product}/>)}</div>{!bestSellers.length&&<p className="fashion-empty-note">{loading?'Loading featured pieces…':'Featured products will appear here soon.'}</p>}</div>
+    </section>
+    <section className="fashion-section fashion-collections"><div className="fashion-section-heading"><div><h2>Our Collections</h2><p>Explore our handpicked collections</p></div><Link to="/shop/All" className="fashion-text-link">Explore More <ArrowRight size={14}/></Link></div><div className="fashion-collection-grid">{[
+      ['Summer Collection','photo-1539109136881-3be0616acf4b','Women'],['Winter Collection','photo-1515886657613-9f3515b0c78f','Women'],['Accessories','photo-1548036328-c9fa89d128fa','Accessories'],['Beauty & Care','photo-1529139574466-a303027c1d8b','All'],['Lifestyle','photo-1490481651871-ab68de25d43d','All']
+    ].map(([name,img,cat])=><Link key={name} to={`/shop/${cat}`} className="fashion-collection-card"><img src={imageUrl(img,600)} alt=""/><span>{name}</span></Link>)}</div></section>
   </main>;
 }
 

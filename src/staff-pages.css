@@ -76,7 +76,6 @@
   min-width: 0;
 }
 .entry-body > a,
-.entry-switch,
 .entry-role,
 .entry-links,
 .entry-card form > button {
@@ -84,18 +83,9 @@
   align-items: center;
   gap: 9px;
 }
-.entry-body > a,
-.entry-switch {
+.entry-body > a {
   color: #626783;
   font-size: 14px;
-}
-.entry-switch {
-  justify-content: center;
-  gap: 18px;
-}
-.entry-switch a {
-  font-weight: 600;
-  color: #5146b9;
 }
 .staff-entry .entry-card {
   width: 100%;
@@ -372,8 +362,5 @@
   }
   .staff-entry .entry-wide form {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .entry-switch {
-    gap: 12px;
   }
 }

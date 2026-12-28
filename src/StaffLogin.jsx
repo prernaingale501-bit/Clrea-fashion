@@ -161,13 +161,6 @@ export default function StaffLogin({ panel, mode, set, submit, notice, note }) {
             <button onClick={() => change('login')}>Back to sign in</button>
           )}
         </div>
-        <div className="entry-switch">
-          Switch portal{' '}
-          <Link to={admin ? '/vendor' : '/admin'}>
-            {admin ? 'Vendor' : 'Admin'}
-          </Link>
-          <Link to="/account">Customer</Link>
-        </div>
       </section>
     </main>
   );
