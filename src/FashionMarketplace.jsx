@@ -5,7 +5,7 @@ import { ArrowRight, Check, ChevronDown, ChevronRight, Filter, Heart, Headphones
 import {setSearch} from './store';
 import { useAuth } from './auth/AuthContext';
 
-const imageUrl = (image, width = 900) => image?.startsWith('http') ? image : `https://images.unsplash.com/${image || 'photo-1529139574466-a303027c1d8b'}?auto=format&fit=crop&w=${width}&q=85`;
+const imageUrl = (image, width = 900) => image?.startsWith('http') || image?.startsWith('/') ? image : `https://images.unsplash.com/${image || 'photo-1529139574466-a303027c1d8b'}?auto=format&fit=crop&w=${width}&q=85`;
 const categoryLinks = {
   Women: ['New in', 'T-shirts', 'Shirts', 'Dresses', 'Jeans', 'Trousers', 'Knitwear', 'Outerwear'],
   Men: ['New in', 'T-shirts', 'Shirts', 'Jeans', 'Trousers', 'Sweaters', 'Jackets', 'Innerwear'],
@@ -18,12 +18,12 @@ const categoryLinks = {
   Footwear: ['Sneakers', 'Everyday shoes', 'New in'],
 };
 const fashionCategories = [
-  { name: 'Women', image: 'photo-1490481651871-ab68de25d43d', note: 'The everyday edit' },
-  { name: 'Men', image: 'photo-1529139574466-a303027c1d8b', note: 'Good things, made easy' },
-  { name: 'Kids', image: 'photo-1519238263530-99bdd11df2ea', note: 'Room to be a kid' },
+  { name: 'Women', image: '/assets/clerla-hero-editorial.jpg', note: 'The everyday edit' },
+  { name: 'Men', image: 'photo-1519085360753-af0119f7cbe7', note: 'Good things, made easy' },
+  { name: 'Kids', image: 'photo-1503454537195-1dcabb73ffb9', note: 'Room to be a kid' },
   { name: 'Baby', image: 'photo-1519689680058-324335c77eba', note: 'Soft from the start' },
-  { name: 'Footwear', image: 'photo-1542291026-7eec264c27ff', note: 'Find your footing' },
-  { name: 'Accessories', image: 'photo-1548036328-c9fa89d128fa', note: 'The finishing touch' },
+  { name: 'Accessories', image: 'photo-1584917865442-de89df76afd3', note: 'The finishing touch' },
+  { name: 'Footwear', image: 'photo-1549298916-b41d501d3772', note: 'Find your footing' },
 ];
 const swatches = { White: '#fff', Black: '#222', Oat: '#c9bea9', 'Cloud blue': '#b6c8d6', Natural: '#d9cfba', Ink: '#252a30', Stone: '#b8ad9a', Navy: '#24344a', Ecru: '#e8e1d3', Charcoal: '#4b4c4a', Olive: '#77785d', Sand: '#c8b697', 'Mid blue': '#6e8295', 'Washed black': '#4e4e4c', Sage: '#aab4a0', Butter: '#e9d8a5', Cloud: '#e9e9e4', 'White / grey': '#dededb', Moss: '#697360', Chalk: '#f0eee7', Cognac: '#946b4f', Blue: '#627d99', 'Heather grey': '#b3b4b1' };
 
@@ -36,6 +36,8 @@ export function FashionHeader({ categories }) {
   const navigate = useNavigate();
   const cart = useSelector(state => state.shop.cart);
   const saved = useSelector(state => state.shop.saved);
+  const { user } = useAuth();
+  const accountName = user && (user.first_name || user.name?.split(' ')[0] || user.email?.split('@')[0]);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const submitSearch = event => {
@@ -50,14 +52,14 @@ export function FashionHeader({ categories }) {
       <Link to="/" className="fashion-wordmark">CLERLA<span>®</span><small>EVERYDAY, CONSIDERED</small></Link>
       <form className="fashion-search" onSubmit={submitSearch}><Search size={17}/><input aria-label="Search clothing" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search for products..."/><button aria-label="Submit search"><ArrowRight size={16}/></button></form>
       <div className="fashion-header-actions">
-        <button onClick={() => navigate('/account')} aria-label="Account"><UserRound/><span>Account</span></button>
+        <button className={`fashion-account-action ${accountName ? 'is-signed-in' : ''}`} onClick={() => navigate('/account')} aria-label={accountName ? `Account for ${accountName}` : 'Account'}>{accountName ? <span className="fashion-account-name">{accountName}</span> : <UserRound/>}<span>Account</span></button>
         <button onClick={() => navigate('/shop/Saved')} aria-label={`Wishlist, ${saved.length} saved`}><Heart/><span className="fashion-count">{saved.length}</span></button>
         <button onClick={() => navigate('/cart')} aria-label={`Shopping bag, ${cart.reduce((count, item) => count + item.qty, 0)} items`}><ShoppingBag/><span className="fashion-count">{cart.reduce((count, item) => count + item.qty, 0)}</span><span>Bag</span></button>
       </div>
     </div>
     <nav className={`fashion-nav ${open ? 'is-open' : ''}`} aria-label="Main navigation">
-      {['All', 'Home', 'Shop', 'Women', 'Men', 'Kids', 'Accessories', 'New Arrivals', 'Offers', 'Sale'].map(category => <div className={`fashion-nav-item ${category === 'Sale' ? 'nav-sale' : ''}`} key={category}>
-        <Link to={category === 'Home' ? '/' : `/shop/${encodeURIComponent(['All','Shop','Offers'].includes(category) ? (category === 'Offers' ? 'Sale' : 'All') : category)}`} onClick={() => setOpen(false)}>{category}<ChevronDown size={12}/></Link>
+      {['Home', 'Women', 'Men', 'Kids', 'Accessories', 'New Arrivals', 'Offers'].map(category => <div className="fashion-nav-item" key={category}>
+        <Link to={category === 'Home' ? '/' : `/shop/${encodeURIComponent(category === 'Offers' ? 'Sale' : category)}`} onClick={() => setOpen(false)}>{category}<ChevronDown size={12}/></Link>
         <div className="fashion-mega-menu">
           <div className="fashion-mega-intro"><span className="fashion-kicker">THE CLERLA EDIT</span><strong>{category}</strong><p>Considered pieces for all the ways you move through a day.</p><Link to={`/shop/${encodeURIComponent(category)}`}>Shop all {category.toLowerCase()} <ArrowRight size={14}/></Link></div>
           <div className="fashion-mega-links">{(categoryLinks[category] || []).map(item => <Link key={item} to={`/shop/${encodeURIComponent(category)}`} onClick={() => setOpen(false)}>{item}</Link>)}</div>
@@ -69,7 +71,7 @@ export function FashionHeader({ categories }) {
 }
 
 export function FashionHome({ products, loading=false }) {
-  const heroImages = ['photo-1539109136881-3be0616acf4b','photo-1529139574466-a303027c1d8b','photo-1515886657613-9f3515b0c78f'];
+  const heroImages = ['/assets/clerla-hero-editorial.jpg','photo-1529139574466-a303027c1d8b','photo-1515886657613-9f3515b0c78f'];
   const [heroIndex, setHeroIndex] = useState(0);
   const [email, setEmail] = useState('');
   const [newsletterMessage, setNewsletterMessage] = useState('');
@@ -98,21 +100,24 @@ export function FashionHome({ products, loading=false }) {
     <section className="fashion-benefits" aria-label="Store benefits">
       <article><span><Truck/></span><div><strong>Free Shipping</strong><small>On orders above ₹999</small></div></article>
       <article><span><ShieldCheck/></span><div><strong>Secure Payment</strong><small>100% secure payment</small></div></article>
-      <article><span><Headphones/></span><div><strong>24/7 Support</strong><small>We're here to help</small></div></article>
       <article><span><RotateCcw/></span><div><strong>Easy Returns</strong><small>Hassle-free returns</small></div></article>
+      <article><span><Headphones/></span><div><strong>24/7 Support</strong><small>We're here to help</small></div></article>
     </section>
     <section className="fashion-section fashion-category-section"><div className="fashion-section-heading"><div><h2>Shop by Category</h2></div><Link to="/shop/All" className="fashion-text-link">View All Categories <ArrowRight size={15}/></Link></div><div className="fashion-category-grid">{fashionCategories.filter(c=>c.name!=='Baby').map((category, index) => <Link to={`/shop/${category.name}`} className="fashion-category-card" key={category.name}><img src={imageUrl(category.image, 750)} alt=""/><div><h3>{category.name}</h3></div></Link>)}</div></section>
-    <section className="fashion-feature-row">
-      <Link to="/shop/Sale" className="fashion-sale-card"><img src={imageUrl('photo-1542291026-7eec264c27ff', 1000)} alt="Featured footwear sale"/><div><span>UP TO 50% OFF</span><h2>Fashion<br/>Sale</h2><p>Don't miss out on our exclusive offers!</p><b>Shop the Sale <ArrowRight size={14}/></b></div></Link>
-      <div className="fashion-featured-products"><div className="fashion-section-heading"><h2>Featured Products</h2><Link to="/shop/Best%20Sellers" className="fashion-text-link">View All <ArrowRight size={14}/></Link></div><div className="fashion-product-grid">{bestSellers.map(product=><FashionProductCard key={product.id} product={product}/>)}</div>{!bestSellers.length&&<p className="fashion-empty-note">{loading?'Loading featured pieces…':'Featured products will appear here soon.'}</p>}</div>
-    </section>
-    <section className="fashion-section fashion-collections"><div className="fashion-section-heading"><div><h2>Our Collections</h2><p>Explore our handpicked collections</p></div><Link to="/shop/All" className="fashion-text-link">Explore More <ArrowRight size={14}/></Link></div><div className="fashion-collection-grid">{[
-      ['Summer Collection','photo-1539109136881-3be0616acf4b','Women'],['Winter Collection','photo-1515886657613-9f3515b0c78f','Women'],['Accessories','photo-1548036328-c9fa89d128fa','Accessories'],['Beauty & Care','photo-1529139574466-a303027c1d8b','All'],['Lifestyle','photo-1490481651871-ab68de25d43d','All']
-    ].map(([name,img,cat])=><Link key={name} to={`/shop/${cat}`} className="fashion-collection-card"><img src={imageUrl(img,600)} alt=""/><span>{name}</span></Link>)}</div></section>
+    <Link to="/shop/Sale" className="fashion-sale-strip">
+      <img src="/assets/clerla-sale-knitwear.jpg" alt="Soft knitwear in the season end sale"/>
+      <span className="fashion-sale-badge">UP TO<strong>50%</strong>OFF</span>
+      <div className="fashion-sale-copy"><span>THE SEASONAL EDIT</span><h2>Season End Sale</h2><p>On selected styles across all categories.</p><b>Shop the Sale <ArrowRight size={14}/></b></div>
+    </Link>
+    <section className="fashion-section fashion-featured-section"><div className="fashion-section-heading"><h2>Featured Products</h2><Link to="/shop/Best%20Sellers" className="fashion-text-link">View All <ArrowRight size={14}/></Link></div><div className="fashion-product-grid fashion-featured-grid">{bestSellers.map(product=><FashionProductCard key={product.id} product={product} showCartButton/>)}</div>{!bestSellers.length&&<p className="fashion-empty-note">{loading?'Loading featured pieces…':'Featured products will appear here soon.'}</p>}</section>
+    <section className="fashion-arrivals-band"><div className="fashion-arrivals-copy"><span>JUST LANDED</span><h2>New Arrivals</h2><p>Fresh styles for a<br/>fashion-forward you.</p><Link to="/shop/New%20Arrivals">Explore Now <ArrowRight size={14}/></Link></div>{[
+      ['Women','/assets/clerla-hero-editorial.jpg','Women'],['Men','photo-1519085360753-af0119f7cbe7','Men'],['Kids','photo-1503454537195-1dcabb73ffb9','Kids'],['Footwear','photo-1549298916-b41d501d3772','Footwear']
+    ].map(([name,img,cat])=><Link key={name} to={`/shop/${cat}`} className="fashion-arrival-tile"><img src={imageUrl(img,700)} alt={`New ${name.toLowerCase()} styles`}/></Link>)}</section>
+    <section className="fashion-trust-row" aria-label="Our promise"><article><span>♧</span><div><b>Premium Quality</b><small>Long-lasting &amp; comfortable</small></div></article><article><span>☆</span><div><b>Trend-First Designs</b><small>Styles for every occasion</small></div></article><article><span>♢</span><div><b>Trusted by 1M+</b><small>Happy customers</small></div></article><article><span>↗</span><div><b>Pan India Delivery</b><small>Fast &amp; reliable shipping</small></div></article></section>
   </main>;
 }
 
-function FashionProductCard({ product }) {
+function FashionProductCard({ product, showCartButton = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const {user,change}=useAuth();
@@ -136,9 +141,10 @@ function FashionProductCard({ product }) {
     } catch (error) { setMessage(error.message || 'Unable to add this item.'); }
     finally { setBusy(false); }
   };
-  return <article className="fashion-product-card">
+  return <article className={`fashion-product-card ${showCartButton ? 'has-card-add' : ''}`}>
     <div className="fashion-product-image"><Link to={`/product/${product.slug}`} aria-label={`View ${product.name}`}><img loading="lazy" decoding="async" src={imageUrl(product.image, 760)} alt={product.alt || product.name}/></Link>{product.tag&&<span className="fashion-product-tag">{product.tag}</span>}<button className={`fashion-wishlist ${saved?'is-saved':''}`} onClick={toggleWishlist} aria-label={saved?'Remove from wishlist':'Save to wishlist'}><Heart size={18} fill={saved?'currentColor':'none'}/></button><button className="fashion-quick-add" onClick={add} disabled={busy||!product.stock}>{!product.stock?'Sold out':busy?'Adding…':added?<><Check size={15}/> In your bag</>:<><Plus size={15}/> Quick add</>}</button></div>
     <div className="fashion-product-info"><span>{product.brand}</span><Link to={`/product/${product.slug}`}>{product.name}</Link><div><strong>₹{product.price?.toLocaleString('en-IN')}</strong>{product.old&&<del>₹{product.old.toLocaleString('en-IN')}</del>}<small><Star size={12} fill="currentColor"/> {product.rating || 'New'}</small></div><div className="fashion-product-colours" aria-label={`${colors.length} colours`}>{colors.slice(0,5).map(color=><i key={color} title={color} style={{ backgroundColor: swatches[color] || '#d8d5cf' }}/>)}</div>{message&&<small className="fashion-inline-error">{message}</small>}</div>
+    {showCartButton&&<button className="fashion-card-add-button" onClick={add} disabled={busy||!product.stock}>{!product.stock?'Sold out':busy?'Adding…':added?<><Check size={14}/> Added to Cart</>:<><ShoppingBag size={14}/> Add to Cart</>}</button>}
   </article>;
 }
 
@@ -167,7 +173,6 @@ export function FashionShop({ products }) {
   const search = useSelector(state => state.shop.search);
   const saved = useSelector(state => state.shop.saved);
   const category = decodeURIComponent(location.pathname.split('/').pop() || 'All');
-  const [sort, setSort] = useState(category==='Best Sellers'?'best':'recommended');
   const [brand, setBrand] = useState('All');
   const [size, setSize] = useState('All');
   const [colour, setColour] = useState('All');
@@ -175,7 +180,7 @@ export function FashionShop({ products }) {
   const [minRating, setMinRating] = useState('0');
   const [inStock, setInStock] = useState(false);
   const [page, setPage] = useState(1);
-  useEffect(() => setPage(1), [category, search, brand, size, colour, maxPrice, minRating, inStock, sort]);
+  useEffect(() => setPage(1), [category, search, brand, size, colour, maxPrice, minRating, inStock]);
   const source = products;
   const brands = [...new Set(source.map(item => item.brand).filter(Boolean))];
   const sizes = [...new Set(source.flatMap(item => (item.variants || []).map(variant => variant.size).filter(Boolean)))];
@@ -190,18 +195,12 @@ export function FashionShop({ products }) {
       (size === 'All' || product.variants?.some(variant => variant.size === size)) &&
       (colour === 'All' || product.variants?.some(variant => variant.colour === colour));
   });
-  if (sort === 'price-low') filtered = [...filtered].sort((a, b) => a.price - b.price);
-  if (sort === 'price-high') filtered = [...filtered].sort((a, b) => b.price - a.price);
-  if (sort === 'rating') filtered = [...filtered].sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
-  if (sort === 'best') filtered = [...filtered].sort((a, b) => Number(b.reviews || 0) - Number(a.reviews || 0));
-  if (sort === 'newest') filtered = [...filtered].sort((a, b) => Number(/new|just in|just landed/i.test(b.tag || '')) - Number(/new|just in|just landed/i.test(a.tag || '')) || String(b.created_at || '').localeCompare(String(a.created_at || '')));
   const pageCount = Math.max(1, Math.ceil(filtered.length / 12));
   const pageItems = filtered.slice((page - 1) * 12, page * 12);
   const clearFilters = () => { dispatch(setSearch('')); setBrand('All'); setSize('All'); setColour('All'); setMaxPrice(''); setMinRating('0'); setInStock(false); };
   return <main className="fashion-shop">
     <div className="fashion-breadcrumbs"><Link to="/">Home</Link><ChevronRight size={13}/><span>{category}</span></div>
-    <div className="fashion-shop-heading"><div><span className="fashion-kicker">THE CLERLA COLLECTION</span><h1>{category === 'All' ? 'Clothes for real life.' : category}</h1><p>Considered pieces, good materials and room to move.</p></div><label className="fashion-sort">Sort by<select value={sort} onChange={event => setSort(event.target.value)}><option value="recommended">Recommended</option><option value="newest">New arrivals</option><option value="best">Best sellers</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="rating">Customer ratings</option></select></label></div>
-    <div className="fashion-shop-categories">{['All','Women','Men','Kids','Baby','Footwear','Accessories'].map(item=><Link className={category === item ? 'is-active' : ''} key={item} to={`/shop/${encodeURIComponent(item)}`}>{item}</Link>)}</div>
+    <div className="fashion-shop-heading"><div><h1>{category === 'Saved' ? 'My Wishlist' : category === 'All' ? 'Clothes for real life.' : category}</h1></div></div>
     <div className="fashion-catalog-layout">
       <aside className="fashion-filter-sidebar"><div className="fashion-filter-heading"><strong>Filter</strong><button onClick={clearFilters}>Clear all</button></div>
         <label>Brand<select value={brand} onChange={event => setBrand(event.target.value)}><option>All</option>{brands.map(item=><option key={item}>{item}</option>)}</select></label>

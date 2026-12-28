@@ -5,7 +5,7 @@ import {
   pageSuffix,
 } from './RecordResource';
 import Editor, { canAdd, singular } from './Editor';
-import { Plus, Pencil, Inbox, ArrowLeft } from 'lucide-react';
+import { Plus, Pencil, Inbox, ArrowLeft, UserRound, ShoppingBag, Heart, MapPin, Undo2, Star, Clock3, Sparkles, ShieldCheck, LogOut, HelpCircle, Bell, ArrowRight } from 'lucide-react';
 import {
   StaffDetails,
   recordName,
@@ -103,6 +103,54 @@ function Profile({ panel, user }) {
       )}
     </>
   );
+}
+function CustomerProfile({ user }) {
+  const name = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Your profile';
+  return <div className="customer-profile-sections">
+    <section className="customer-identity-card">
+      <span className="customer-profile-avatar"><UserRound size={30}/></span>
+      <div><h2>{name}</h2><p>{user.email}</p><small>{user.email_verified_at ? 'Verified customer account' : 'Customer account'}</small></div>
+      <a className="account-edit-link" href="#personal-details"><Pencil size={15}/> Edit profile</a>
+    </section>
+    <section className="customer-account-card" id="personal-details">
+      <div className="customer-card-heading"><div><h2>Personal <em>Information</em></h2><p>Keep your basic details up to date.</p></div></div>
+      <label className="customer-email-field">Email Address<input type="email" value={user.email || ''} readOnly aria-readonly="true"/><small>{user.email_verified_at ? 'Verified email address' : 'Email verification is pending.'}</small></label>
+      <Action fields="first_name last_name" initial={user} run={(body) => api('/profile', 'website', 'PUT', body).then(() => location.reload())}>Save changes</Action>
+    </section>
+    <section className="customer-account-card customer-address-card">
+      <div className="customer-card-heading"><div><h2>My <em>Addresses</em></h2><p>Manage your delivery addresses.</p></div><span className="customer-card-icon"><MapPin size={18}/></span></div>
+      <Module panel="website" tab="addresses"/>
+    </section>
+    <section className="customer-account-card customer-security-card">
+      <div className="customer-card-heading"><div><h2>Account &amp; <em>Security</em></h2><p>Keep your account safe and secure.</p></div><span className="customer-card-icon"><ShieldCheck size={18}/></span></div>
+      <Action fields="current_password password password_confirmation" run={(body) => api('/profile/password', 'website', 'PUT', body)} done="Password changed">Change password <ArrowRight size={15}/></Action>
+    </section>
+  </div>;
+}
+const customerNavigation = [
+  ['profile', 'My Profile', UserRound],
+  ['orders', 'My Orders', ShoppingBag],
+  ['wishlist', 'Wishlist', Heart],
+  ['addresses', 'Addresses', MapPin],
+  ['returns', 'Returns', Undo2],
+  ['reviews/mine', 'My Reviews', Star],
+  ['recently-viewed', 'Recently Viewed', Clock3],
+  ['recommendations', 'For You', Sparkles],
+];
+function CustomerAccount({ user, tab, set }) {
+  return <main className="customer-account-page">
+    <header className="customer-account-banner"><div><span>YOUR CLERLA ACCOUNT</span><h1>My <em>Profile</em></h1><p>Manage your personal details, addresses and preferences.</p></div></header>
+    <div className="customer-account-layout">
+      <aside className="customer-account-sidebar" aria-label="Account navigation">
+        <strong>My Account</strong>
+        {customerNavigation.map(([key, text, Icon]) => <button key={key} className={tab === key ? 'active' : ''} onClick={() => set({ tab: key })}><Icon size={17}/>{text}</button>)}
+        <div className="customer-account-sidebar-bottom"><a href="mailto:hello@clerla.com"><HelpCircle size={17}/> Help &amp; Support</a><Action run={async () => { try { await api('/auth/logout', 'website', 'POST'); } finally { setToken('website', null); } }}><LogOut size={17}/> Sign out</Action></div>
+      </aside>
+      <section className="customer-account-content">
+        {tab === 'profile' ? <CustomerProfile user={user}/> : <div className="customer-account-card customer-account-module"><div className="customer-card-heading"><div><h2>{customerNavigation.find(([key]) => key === tab)?.[1] || label(tab)}</h2><p>Manage your Clerla account.</p></div>{tab === 'orders' && <ShoppingBag size={19}/>} {tab === 'wishlist' && <Heart size={19}/>} {tab === 'addresses' && <MapPin size={19}/>} {tab === 'returns' && <Undo2 size={19}/>} {tab === 'reviews/mine' && <Star size={19}/>} {tab === 'recently-viewed' && <Clock3 size={19}/>} {tab === 'recommendations' && <Bell size={19}/>}</div><Module panel="website" key={tab} tab={tab}/></div>}
+      </section>
+    </div>
+  </main>;
 }
 function OrderSource({ row, children, ...props }) {
   return row ? children(row) : <Resource {...props}>{children}</Resource>;
@@ -531,13 +579,13 @@ function Module({ panel, tab }) {
           <>
             {panel === 'website' && forms[tab] && (
               <details>
-                <summary>Add {tab}</summary>
+                <summary>{tab === 'addresses' ? 'Add New Address' : `Add ${tab}`}</summary>
                 <Action
                   fields={forms[tab]}
                   initial={{ country: 'IN' }}
                   run={mutate(path, 'POST')}
                 >
-                  Create
+                  {tab === 'addresses' ? 'Save Address' : 'Create'}
                 </Action>
               </details>
             )}
@@ -704,44 +752,5 @@ export default function Portal({ panel }) {
         )}
       </Workspace>
     );
-  return (
-    <main className="desk">
-      <header>
-        <h1>{panel === 'website' ? 'My account' : label(panel) + ' portal'}</h1>
-        <Action
-          run={async () => {
-            try {
-              await api('/auth/logout', panel, 'POST');
-            } finally {
-              setToken(panel, null);
-            }
-          }}
-        >
-          Sign out
-        </Action>
-      </header>
-      <nav>
-        {sections.map((t) => (
-          <button
-            key={t}
-            aria-pressed={tab === t}
-            onClick={() => set({ tab: t })}
-          >
-            {label(t.replace('/', ' · '))}
-          </button>
-        ))}
-        {panel === 'website' && (
-          <>
-            <Link to="/cart">Bag</Link>
-          </>
-        )}
-      </nav>
-      <h2>{label(tab.replace('/', ' · '))}</h2>
-      {tab === 'profile' ? (
-        <Profile panel={panel} user={sessions[panel]} />
-      ) : (
-        <Module panel={panel} key={tab} tab={tab} />
-      )}
-    </main>
-  );
+  return <CustomerAccount user={sessions.website} tab={tab} set={set} />;
 }

@@ -13,6 +13,7 @@ import {
 import { useAuth, roles } from './auth/AuthContext';
 import { api, collection, productView, setToken } from './lib/api';
 import { Resource, Action, Facts } from './ui';
+import { ShoppingBag } from 'lucide-react';
 import {
   FashionFooter,
   FashionHeader,
@@ -195,48 +196,22 @@ function Catalog({ tree }) {
 function Bag() {
   const { change } = useAuth();
   return (
-    <main className="desk">
-      <h1>Shopping bag</h1>
+    <main className="commerce-page cart-page">
+      <div className="fashion-breadcrumbs"><Link to="/">Home</Link><span>›</span><strong>Your Cart</strong></div>
       <Resource panel="website" path="/cart">
         {({ items, summary }, reload) => (
           <>
-            {!items.length && (
-              <Link to="/shop/All">
-                Your bag is empty. Browse the collection
-              </Link>
-            )}
-            {items.map((i) => (
-              <article key={i.id}>
-                <h3>
-                  {i.product.name} · ₹{i.product.price}
-                </h3>
-                {i.issue}
-                <nav>
-                  {[-1, 1, 0].map((n) =>
-                    n === -1 && i.quantity === 1 ? null : (
-                      <Action
-                        key={n}
-                        run={async () => {
-                          await change(
-                            '/cart/items/' + i.id,
-                            n ? 'PUT' : 'DELETE',
-                            n ? { quantity: i.quantity + n } : undefined,
-                          );
-                          reload();
-                        }}
-                      >
-                        {n === 0 ? 'Remove' : n === 1 ? '+' : '−'}
-                      </Action>
-                    ),
-                  )}
-                  Quantity {i.quantity}
-                </nav>
-              </article>
-            ))}
-            <h2>Subtotal ₹{summary.subtotal}</h2>
-            {summary.can_checkout && (
-              <Link to="/checkout">Continue to checkout →</Link>
-            )}
+            <div className="commerce-heading"><h1>Your Cart <small>({items.length} {items.length === 1 ? 'item' : 'items'})</small></h1><Link to="/shop/All">Continue shopping <span>→</span></Link></div>
+            {!items.length ? <div className="cart-empty-state"><ShoppingBag/><h2>Your cart is empty</h2><p>Find something you’ll love wearing.</p><Link className="fashion-button fashion-button-dark" to="/shop/All">Explore the collection <span>→</span></Link></div> : <div className="cart-layout">
+              <section className="cart-items-panel" aria-label="Cart items">
+                {items.map((i) => <article className="cart-line-item" key={i.id}>
+                  <img src={i.product.image?.url || i.product.image || i.product.images?.[0]?.url || ''} alt={i.product.name}/>
+                  <div className="cart-line-info"><h2>{i.product.name}</h2><p>{i.product.category?.name || i.product.category || 'Clothing'}{i.variant?.variant_size ? ` · ${i.variant.variant_size}` : ''}</p><strong>₹{Number(i.product.price).toLocaleString('en-IN')}</strong>{i.issue && <small role="status">{i.issue}</small>}</div>
+                  <div className="cart-line-actions"><div className="cart-quantity-control"><Action run={async()=>{await change('/cart/items/'+i.id,'PUT',{quantity:Math.max(1,i.quantity-1)});reload();}}>−</Action><span>{i.quantity}</span><Action run={async()=>{await change('/cart/items/'+i.id,'PUT',{quantity:i.quantity+1});reload();}}>+</Action></div><Action run={async()=>{await change('/cart/items/'+i.id,'DELETE');reload();}}>Remove</Action></div>
+                </article>)}
+              </section>
+              <aside className="cart-summary-card"><h2>Order Summary</h2><div><span>Items ({items.length})</span><strong>₹{Number(summary.subtotal).toLocaleString('en-IN')}</strong></div><div><span>Delivery</span><span>Calculated at checkout</span></div><hr/><div className="cart-summary-total"><strong>Total</strong><strong>₹{Number(summary.subtotal).toLocaleString('en-IN')}</strong></div><p>Shipping and discounts are confirmed at checkout.</p>{summary.can_checkout && <Link className="fashion-button fashion-button-dark" to="/checkout">Proceed to Checkout <span>→</span></Link>}</aside>
+            </div>}
           </>
         )}
       </Resource>
@@ -249,45 +224,45 @@ function Checkout() {
   const { refresh } = useAuth();
   if (order)
     return (
-      <main className="desk">
+      <main className="commerce-page checkout-page">
         <h1>Order {order.order_number} confirmed</h1>
         <Link to="/account">View account</Link>
       </main>
     );
   return (
-    <main className="desk">
+    <main className="commerce-page checkout-page">
+      <div className="fashion-breadcrumbs"><Link to="/">Home</Link><span>›</span><Link to="/cart">Your Cart</Link><span>›</span><strong>Checkout</strong></div>
       <h1>Checkout</h1>
-      <Link to="/account?tab=addresses">Manage addresses</Link>
+      <div className="checkout-steps"><span className="active">1 <b>Address</b></span><i/><span className={params ? 'active' : ''}>2 <b>Payment</b></span><i/><span className={params ? 'active' : ''}>3 <b>Review</b></span></div>
+      <div className="checkout-layout"><section className="checkout-address-panel"><div className="checkout-panel-heading"><div><h2>Delivery Address</h2><p>Choose where you’d like your order delivered.</p></div><Link to="/account?tab=addresses">Manage addresses</Link></div>
       <Resource path="/addresses" panel="website">
         {(rows) => (
           <form
+            className="checkout-address-form"
             onChange={() => set('')}
             onSubmit={(e) => {
               e.preventDefault();
               set('?' + new URLSearchParams(new FormData(e.currentTarget)));
             }}
           >
-            <select name="address_id" required>
+            <label>Delivery address<select name="address_id" required>
               <option value="">Choose address</option>
               {rows.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.full_name} · {a.address_line1}, {a.city}
                 </option>
               ))}
-            </select>
-            <input name="coupon_code" placeholder="Coupon code" />
-            <button>Review totals</button>
+            </select></label>
+            <label>Coupon code <input name="coupon_code" placeholder="Enter coupon code (optional)" /></label>
+            <button className="fashion-button fashion-button-dark">Review order <span>→</span></button>
           </form>
         )}
       </Resource>
+      </section>
       {params && (
         <Resource key={params} path={'/checkout' + params} panel="website">
           {(q) => (
-            <>
-              <h3>Deliver to</h3>
-              <Facts value={q.address} />
-              <h3>Order total · {q.currency}</h3>
-              <Facts value={q.totals} />
+            <section className="checkout-review-panel"><h2>Order Summary</h2><h3>Deliver to</h3><Facts value={q.address} /><h3>Order total · {q.currency}</h3><Facts value={q.totals} />
               {q.can_place_order ? (
                 <Action
                   confirm="Place this cash on delivery order?"
@@ -301,15 +276,17 @@ function Checkout() {
                     await refresh();
                   }}
                 >
-                  Place order · Cash on delivery
+                  Place order · Cash on delivery <span>→</span>
                 </Action>
               ) : (
                 <Link to="/cart">Review your bag</Link>
               )}
-            </>
+            </section>
           )}
         </Resource>
       )}
+      {!params && <aside className="checkout-review-panel"><h2>Order Summary</h2><p>Select an address and review your order to see totals.</p><Link to="/cart">Return to cart</Link></aside>}
+      </div>
     </main>
   );
 }
