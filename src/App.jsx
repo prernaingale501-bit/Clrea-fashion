@@ -1,5 +1,6 @@
 import { cachedCatalog, refreshCatalog } from './lib/catalogCache';
 import StaffLogin from './StaffLogin';
+import PolicyPage from './PolicyPage';
 import React, { useState, useEffect } from 'react';
 import {
   Routes,
@@ -328,6 +329,10 @@ export default function App() {
       )}
       <Routes>
         <Route path="/" element={catalog} />
+        <Route path="/shipping-policy" element={<PolicyPage path="/shipping-policy" />} />
+        <Route path="/privacy-policy" element={<PolicyPage path="/privacy-policy" />} />
+        <Route path="/returns-and-refunds" element={<PolicyPage path="/returns-and-refunds" />} />
+        <Route path="/terms-and-conditions" element={<PolicyPage path="/terms-and-conditions" />} />
         <Route
           path="/shop/:category"
           element={
